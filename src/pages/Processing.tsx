@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import StepIndicator from "@/components/StepIndicator";
+import { generateAIGifts } from "@/lib/api";
+import { generateResonanceProfile, type UserProfile } from "@/lib/resonance";
 
 const stages = [
   { label: "Aesthetic Identity", duration: 1200 },
@@ -15,12 +17,38 @@ const Processing = () => {
   const navigate = useNavigate();
   const [progress, setProgress] = useState<number[]>(stages.map(() => 0));
   const [currentStage, setCurrentStage] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const profile: UserProfile = {
+      occasion: sessionStorage.getItem("gg_occasion") || "birthday",
+      textInput: sessionStorage.getItem("gg_textInput") || "",
+      answers: JSON.parse(sessionStorage.getItem("gg_answers") || "[]"),
+      budget: Number(sessionStorage.getItem("gg_budget") || "75"),
+      relationship: sessionStorage.getItem("gg_relationship") || "Friend",
+    };
+
+    // Start AI call in parallel with animation
+    const aiPromise = generateAIGifts(profile).catch((err) => {
+      console.error("AI generation failed, using fallback:", err);
+      return null; // Will use local fallback
+    });
+
+    // Run progress animation
     let stageIdx = 0;
     const runStage = () => {
       if (stageIdx >= stages.length) {
-        setTimeout(() => navigate("/results"), 800);
+        // Animation done, wait for AI results
+        aiPromise.then((aiResults) => {
+          if (aiResults && aiResults.length > 0) {
+            sessionStorage.setItem("gg_results", JSON.stringify(aiResults));
+          } else {
+            // Fallback to local generation
+            const fallback = generateResonanceProfile(profile);
+            sessionStorage.setItem("gg_results", JSON.stringify(fallback));
+          }
+          navigate("/results");
+        });
         return;
       }
       setCurrentStage(stageIdx);
@@ -93,6 +121,12 @@ const Processing = () => {
             </motion.div>
           ))}
         </div>
+
+        {error && (
+          <motion.p className="text-destructive text-sm mt-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {error}
+          </motion.p>
+        )}
       </div>
     </div>
   );

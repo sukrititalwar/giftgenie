@@ -1,30 +1,51 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Copy, Check, Gift, ArrowLeft, Share2, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ResonanceRing from "@/components/ResonanceRing";
-import { generateResonanceProfile, type UserProfile } from "@/lib/resonance";
+import { loadSession } from "@/lib/api";
+import type { GiftResult } from "@/lib/resonance";
 
 const SharePage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [topResult, setTopResult] = useState<{ category: string; score: number; icon: string } | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
 
   useEffect(() => {
-    const profile: UserProfile = {
-      occasion: sessionStorage.getItem("gg_occasion") || "birthday",
-      textInput: sessionStorage.getItem("gg_textInput") || "",
-      answers: JSON.parse(sessionStorage.getItem("gg_answers") || "[]"),
-      budget: Number(sessionStorage.getItem("gg_budget") || "75"),
-    };
-    const results = generateResonanceProfile(profile);
-    if (results[0]) setTopResult({ category: results[0].category, score: results[0].score, icon: results[0].icon });
-  }, []);
+    const sharedId = searchParams.get("session");
+    const storedId = sessionStorage.getItem("gg_sessionId");
+    const id = sharedId || storedId;
+
+    if (sharedId && id) {
+      // Load from database
+      loadSession(id).then((session) => {
+        if (session?.results?.[0]) {
+          setTopResult({ category: session.results[0].category, score: session.results[0].score, icon: session.results[0].icon });
+          setSessionId(id);
+        }
+      });
+    } else {
+      // Load from sessionStorage
+      const stored = sessionStorage.getItem("gg_results");
+      if (stored) {
+        const results: GiftResult[] = JSON.parse(stored);
+        if (results[0]) {
+          setTopResult({ category: results[0].category, score: results[0].score, icon: results[0].icon });
+        }
+      }
+      if (storedId) setSessionId(storedId);
+    }
+  }, [searchParams]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(window.location.origin + "/results");
+    const url = sessionId
+      ? `${window.location.origin}/share?session=${sessionId}`
+      : window.location.href;
+    navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -41,7 +62,6 @@ const SharePage = () => {
           <p className="text-muted-foreground">Save it, share it, feel confident.</p>
         </motion.div>
 
-        {/* Card */}
         <motion.div
           className="glass rounded-3xl p-8 text-center glow"
           initial={{ opacity: 0, scale: 0.9 }}
