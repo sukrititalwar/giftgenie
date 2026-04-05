@@ -14,7 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      gift_sessions: {
+        Row: {
+          answers: string[] | null
+          budget: number | null
+          created_at: string
+          id: string
+          occasion: string | null
+          relationship: string | null
+          results: Json | null
+          text_input: string | null
+        }
+        Insert: {
+          answers?: string[] | null
+          budget?: number | null
+          created_at?: string
+          id?: string
+          occasion?: string | null
+          relationship?: string | null
+          results?: Json | null
+          text_input?: string | null
+        }
+        Update: {
+          answers?: string[] | null
+          budget?: number | null
+          created_at?: string
+          id?: string
+          occasion?: string | null
+          relationship?: string | null
+          results?: Json | null
+          text_input?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
