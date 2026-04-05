@@ -3,8 +3,14 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+import Landing from "./pages/Landing";
+import OccasionSelect from "./pages/OccasionSelect";
+import InputHub from "./pages/InputHub";
+import Questionnaire from "./pages/Questionnaire";
+import Processing from "./pages/Processing";
+import Results from "./pages/Results";
+import SharePage from "./pages/SharePage";
+import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -15,8 +21,13 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/occasion" element={<OccasionSelect />} />
+          <Route path="/input" element={<InputHub />} />
+          <Route path="/questionnaire" element={<Questionnaire />} />
+          <Route path="/processing" element={<Processing />} />
+          <Route path="/results" element={<Results />} />
+          <Route path="/share" element={<SharePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
