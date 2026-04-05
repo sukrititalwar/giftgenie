@@ -21,14 +21,14 @@ export async function generateAIGifts(profile: UserProfile): Promise<GiftResult[
 export async function saveSession(profile: UserProfile, results: GiftResult[]): Promise<string> {
   const { data, error } = await supabase
     .from("gift_sessions")
-    .insert({
-      occasion: profile.occasion,
-      relationship: profile.relationship,
-      budget: profile.budget,
-      text_input: profile.textInput,
-      answers: profile.answers,
-      results: results as unknown as Record<string, unknown>[],
-    })
+    .insert([{
+      occasion: profile.occasion || null,
+      relationship: profile.relationship || null,
+      budget: profile.budget || null,
+      text_input: profile.textInput || null,
+      answers: profile.answers || null,
+      results: JSON.parse(JSON.stringify(results)) as unknown as import("@/integrations/supabase/types").Json,
+    }])
     .select("id")
     .single();
 
