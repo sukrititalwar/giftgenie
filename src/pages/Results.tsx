@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, AlertTriangle, MessageCircle, Share2 } from "lucide-react";
+import { AlertTriangle, MessageCircle, Share2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StepIndicator from "@/components/StepIndicator";
 import ResonanceRing from "@/components/ResonanceRing";
-import { generateResonanceProfile, type GiftResult, type UserProfile } from "@/lib/resonance";
+import { saveSession } from "@/lib/api";
+import type { GiftResult, UserProfile } from "@/lib/resonance";
 
 const Results = () => {
   const navigate = useNavigate();
@@ -13,14 +14,10 @@ const Results = () => {
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    const profile: UserProfile = {
-      occasion: sessionStorage.getItem("gg_occasion") || "birthday",
-      textInput: sessionStorage.getItem("gg_textInput") || "",
-      answers: JSON.parse(sessionStorage.getItem("gg_answers") || "[]"),
-      budget: Number(sessionStorage.getItem("gg_budget") || "75"),
-      relationship: sessionStorage.getItem("gg_relationship") || "Friend",
-    };
-    setResults(generateResonanceProfile(profile));
+    const stored = sessionStorage.getItem("gg_results");
+    if (stored) {
+      setResults(JSON.parse(stored));
+    }
   }, []);
 
   const reactionMessages = [
@@ -28,6 +25,24 @@ const Results = () => {
     "Expect a long pause, followed by a hug. This gift speaks directly to who they are at their core.",
     "They might not react immediately — but they'll think about this gift for weeks. It's the kind of thoughtfulness that stays.",
   ];
+
+  const handleShare = async () => {
+    try {
+      const profile: UserProfile = {
+        occasion: sessionStorage.getItem("gg_occasion") || undefined,
+        textInput: sessionStorage.getItem("gg_textInput") || undefined,
+        answers: JSON.parse(sessionStorage.getItem("gg_answers") || "[]"),
+        budget: Number(sessionStorage.getItem("gg_budget") || "75"),
+        relationship: sessionStorage.getItem("gg_relationship") || undefined,
+      };
+      const sessionId = await saveSession(profile, results);
+      sessionStorage.setItem("gg_sessionId", sessionId);
+      navigate("/share");
+    } catch (err) {
+      console.error("Failed to save session:", err);
+      navigate("/share");
+    }
+  };
 
   return (
     <div className="gradient-bg min-h-screen px-4 py-8">
@@ -64,13 +79,11 @@ const Results = () => {
                   </div>
                 </div>
 
-                {/* Personalisation */}
                 <div className="mt-4 p-4 rounded-2xl bg-mint/20 text-sm">
                   <p className="font-medium text-foreground mb-1">💡 Personalisation hook</p>
                   <p className="text-muted-foreground">{r.personalisation}</p>
                 </div>
 
-                {/* Warning */}
                 {r.warning && (
                   <div className="mt-3 p-4 rounded-2xl bg-baby-pink/20 text-sm flex gap-3">
                     <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
@@ -81,7 +94,6 @@ const Results = () => {
                   </div>
                 )}
 
-                {/* Reaction Simulator toggle */}
                 <button
                   onClick={() => setExpandedIdx(expandedIdx === i ? null : i)}
                   className="mt-4 flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
@@ -122,7 +134,7 @@ const Results = () => {
           transition={{ delay: 1 }}
         >
           <Button
-            onClick={() => navigate("/share")}
+            onClick={handleShare}
             className="rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 px-8 gap-2"
           >
             <Share2 className="h-4 w-4" /> Save & Share
