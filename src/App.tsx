@@ -11,6 +11,8 @@ import Processing from "./pages/Processing";
 import Results from "./pages/Results";
 import SharePage from "./pages/SharePage";
 import NotFound from "./pages/NotFound";
+import ContributeHub from "./pages/ContributeHub";
+import Contribute from "./pages/Contribute";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +29,8 @@ const App = () => (
           <Route path="/questionnaire" element={<Questionnaire />} />
           <Route path="/processing" element={<Processing />} />
           <Route path="/results" element={<Results />} />
+          <Route path="/collab-hub" element={<ContributeHub />} />
+          <Route path="/contribute" element={<Contribute />} />
           <Route path="/share" element={<SharePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

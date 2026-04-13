@@ -9,36 +9,39 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { occasion, relationship, budget, textInput, answers } = await req.json();
+    const { occasion, relationship, budget, textInput, answers, constraints } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const systemPrompt = `You are a cognitive gifting intelligence. You analyze people's personality traits, emotional patterns, and values to recommend gift CATEGORIES (not specific products).
 
-Given information about a person, return exactly 3 gift category recommendations as a JSON array. Each item must have:
+Given information about a person, return exactly 5 gift category recommendations as a JSON array. Each item must have:
 - category: a gift category name (e.g. "Experience Gift", "Sentimental Keepsake", "Luxury Indulgence", "Practical Innovation", "Creative Expression", "Wellness Retreat", "Knowledge & Growth", "Adventure Gift")
 - score: resonance score 0-100 (how deeply this will connect)
 - icon: a single emoji for the category
-- explanation: 2-3 sentences explaining WHY this category resonates with this person's personality
+- explanation: 2-3 sentences explaining WHY this category resonates with this person's personality. explicitly break down their given answers and connect them to this choice to provide "explainable AI" justification.
 - confidence: confidence level 0-100
 - personalisation: a specific suggestion for how to make the gift personal
 - warning: (optional, only for the top result) a "harsh truth" warning about what to avoid
 
-Be emotionally intelligent. Be specific. Reference details from the input. Never suggest specific products.`;
+Also, based on their entire profile, generate an array of 'moodboard_keywords': 3 or 4 visually highly descriptive nouns/adjectives representing their aesthetic (e.g. ["minimalist", "scandinavian", "coffee", "mountains"]).
+
+Be emotionally intelligent. Be specific. Reference details from the input to provide maximum explainability. Never suggest specific products.`;
 
     const userPrompt = `Here's what I know about the person:
 
 Occasion: ${occasion || "not specified"}
 Relationship: ${relationship || "not specified"}  
-Budget: $${budget || "not specified"}
+Budget: ₹${budget || "not specified"}
 
 Description: ${textInput || "No description provided"}
+Constraints / Things to avoid: ${constraints || "None specified"}
 
 Answers to questions:
 ${(answers || []).map((a: string, i: number) => `${i + 1}. ${a}`).join("\n") || "No answers provided"}
 
-Analyze this person and return 3 resonant gift categories as JSON array.`;
+Analyze this person and return 5 resonant gift categories and moodboard_keywords as JSON.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -57,7 +60,7 @@ Analyze this person and return 3 resonant gift categories as JSON array.`;
             type: "function",
             function: {
               name: "gift_recommendations",
-              description: "Return 3 gift category recommendations with resonance scores",
+              description: "Return 5 gift category recommendations with resonance scores and detailed explanations",
               parameters: {
                 type: "object",
                 properties: {
@@ -78,8 +81,12 @@ Analyze this person and return 3 resonant gift categories as JSON array.`;
                       additionalProperties: false,
                     },
                   },
+                  moodboard_keywords: {
+                    type: "array",
+                    items: { type: "string" }
+                  }
                 },
-                required: ["recommendations"],
+                required: ["recommendations", "moodboard_keywords"],
                 additionalProperties: false,
               },
             },
@@ -109,14 +116,17 @@ Analyze this person and return 3 resonant gift categories as JSON array.`;
 
     const data = await response.json();
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    
+
     if (!toolCall) {
       throw new Error("No tool call in AI response");
     }
 
     const parsed = JSON.parse(toolCall.function.arguments);
-    
-    return new Response(JSON.stringify({ recommendations: parsed.recommendations }), {
+
+    return new Response(JSON.stringify({ 
+      recommendations: parsed.recommendations,
+      moodboard_keywords: parsed.moodboard_keywords
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

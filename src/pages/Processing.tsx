@@ -26,6 +26,7 @@ const Processing = () => {
       answers: JSON.parse(sessionStorage.getItem("gg_answers") || "[]"),
       budget: Number(sessionStorage.getItem("gg_budget") || "75"),
       relationship: sessionStorage.getItem("gg_relationship") || "Friend",
+      constraints: sessionStorage.getItem("gg_constraints") || "",
     };
 
     // Start AI call in parallel with animation
@@ -40,8 +41,11 @@ const Processing = () => {
       if (stageIdx >= stages.length) {
         // Animation done, wait for AI results
         aiPromise.then((aiResults) => {
-          if (aiResults && aiResults.length > 0) {
-            sessionStorage.setItem("gg_results", JSON.stringify(aiResults));
+          if (aiResults && aiResults.recommendations && aiResults.recommendations.length > 0) {
+            sessionStorage.setItem("gg_results", JSON.stringify(aiResults.recommendations));
+            if (aiResults.moodboard_keywords) {
+              sessionStorage.setItem("gg_moodboard", JSON.stringify(aiResults.moodboard_keywords));
+            }
           } else {
             // Fallback to local generation
             const fallback = generateResonanceProfile(profile);

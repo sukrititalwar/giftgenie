@@ -14,6 +14,7 @@ export interface UserProfile {
   budget?: number;
   answers?: string[];
   textInput?: string;
+  constraints?: string;
 }
 
 const GIFT_CATEGORIES = [
@@ -44,7 +45,7 @@ const GIFT_CATEGORIES = [
       "Add a personal engraving or a date that only they would understand.",
     ],
     warnings: [
-      "⚠️ Don't overthink the monetary value. For this person, a $5 gift with deep meaning beats a $500 generic one.",
+      "⚠️ Don't overthink the monetary value. For this person, a ₹500 gift with deep meaning beats a ₹50,000 generic one.",
     ],
   },
   {
@@ -96,15 +97,15 @@ const GIFT_CATEGORIES = [
 
 export function generateResonanceProfile(profile: UserProfile): GiftResult[] {
   const seed = (profile.textInput?.length || 0) + (profile.answers?.join("").length || 0) + (profile.budget || 50);
-  
+
   const shuffled = [...GIFT_CATEGORIES].sort(() => {
     const hash = Math.sin(seed * 9301 + 49297) % 233280;
     return hash / 233280 - 0.5;
   });
 
-  const top3 = shuffled.slice(0, 3);
+  const top5 = shuffled.slice(0, 5);
 
-  return top3.map((cat, i) => {
+  return top5.map((cat, i) => {
     const baseScore = 95 - i * 12 - Math.floor(Math.random() * 8);
     const score = Math.max(65, Math.min(98, baseScore));
     const confidence = Math.max(70, Math.min(95, score - 5 + Math.floor(Math.random() * 10)));

@@ -11,12 +11,17 @@ import type { GiftResult, UserProfile } from "@/lib/resonance";
 const Results = () => {
   const navigate = useNavigate();
   const [results, setResults] = useState<GiftResult[]>([]);
+  const [moodboard, setMoodboard] = useState<string[]>([]);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
 
   useEffect(() => {
     const stored = sessionStorage.getItem("gg_results");
     if (stored) {
       setResults(JSON.parse(stored));
+    }
+    const storedMb = sessionStorage.getItem("gg_moodboard");
+    if (storedMb) {
+      setMoodboard(JSON.parse(storedMb));
     }
   }, []);
 
@@ -52,6 +57,34 @@ const Results = () => {
           <h1 className="font-display text-3xl font-bold text-foreground mb-2">Your Resonance Results</h1>
           <p className="text-muted-foreground">Here's what will truly connect. Ranked by resonance.</p>
         </motion.div>
+
+        {moodboard.length > 0 && (
+          <motion.div 
+            className="mb-10"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.1 }}
+          >
+            <h2 className="text-lg font-display font-medium text-foreground mb-4 px-2">Their Visual Persona</h2>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 overflow-hidden rounded-3xl h-48 sm:h-64">
+              {moodboard.slice(0, 3).map((keyword, i) => (
+                <div key={i} className="relative w-full h-full group">
+                  <img 
+                    src={`https://image.pollinations.ai/prompt/aesthetic%20${encodeURIComponent(keyword)}%20minimalist%20product%20photography%20high%20quality?width=400&height=600&nologo=true`}
+                    alt={keyword}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
+                  <div className="absolute bottom-3 left-3">
+                    <span className="px-2 py-1 bg-black/50 backdrop-blur-md rounded-md text-white text-xs font-medium tracking-wide uppercase">
+                      {keyword}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
 
         <div className="space-y-6">
           {results.map((r, i) => (

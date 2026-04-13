@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, Brain, Heart, BarChart3, Gift, ArrowRight, Star } from "lucide-react";
+import { Sparkles, Brain, Heart, BarChart3, Gift, ArrowRight, Star, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const fadeUp = {
@@ -71,13 +71,21 @@ const Landing = () => {
           >
             Stop guessing. Our AI builds a cognitive profile of your person and finds the gift category that will truly move them.
           </motion.p>
-          <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3}>
+          <motion.div variants={fadeUp} initial="hidden" animate="visible" custom={3} className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button
               size="lg"
               onClick={() => navigate("/occasion")}
               className="rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-6 text-lg gap-2 glow"
             >
-              Find the Perfect Gift <ArrowRight className="h-5 w-5" />
+              Start Solo Profile <ArrowRight className="h-5 w-5" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => navigate("/collab-hub")}
+              className="rounded-2xl bg-white/5 border-primary/20 text-foreground hover:bg-white/10 px-8 py-6 text-lg gap-2"
+            >
+              Group Profiling Link <Users className="h-5 w-5" />
             </Button>
           </motion.div>
         </div>
