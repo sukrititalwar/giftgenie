@@ -8,14 +8,14 @@ import StepIndicator from "@/components/StepIndicator";
 
 const questions = [
   "What did they love doing as a child?",
+  "What kind of storytelling or creative expression do they enjoy the most?",
+  "How do they usually express themselves — talking, writing, or social media?",
   "What's something people always compliment them on?",
   "Who do they admire or look up to?",
-  "What's a problem they always complain about?",
   "What would they do with a free weekend — no obligations?",
-  "What's a guilty pleasure they won't admit to?",
-  "What is a recent obsession or topic they can't stop talking about?",
+  "What's something they often complain about or struggle with?",
+  "What is a recent obsession or topic they can't stop talking about?"
 ];
-
 interface Message {
   role: "assistant" | "user";
   text: string;
