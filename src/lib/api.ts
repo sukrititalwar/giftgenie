@@ -27,6 +27,15 @@ export async function evaluateAnswer(question: string, answer: string): Promise<
   return data.followup;
 }
 
+export async function analyzeImage(imageBase64: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke("analyze-image", {
+    body: { imageBase64 },
+  });
+  if (error) throw new Error(error.message || "Failed to analyze image");
+  if (data?.error) throw new Error(data.error);
+  return data.profileStr;
+}
+
 export async function saveSession(profile: UserProfile, results: GiftResult[]): Promise<string> {
   const { data, error } = await supabase
     .from("gift_sessions")

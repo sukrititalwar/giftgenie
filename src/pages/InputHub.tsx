@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Mic, PenLine, Camera, ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Mic, PenLine, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StepIndicator from "@/components/StepIndicator";
+import { analyzeImage } from "@/lib/api";
 
 const InputHub = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"voice" | "text" | "photo">("text");
   const [textInput, setTextInput] = useState("");
   const [isRecording, setIsRecording] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [confidence, setConfidence] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const tabs = [
     { id: "voice" as const, icon: Mic, label: "Voice" },
@@ -33,6 +36,37 @@ const InputHub = () => {
           return p + 5;
         });
       }, 300);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsAnalyzing(true);
+    try {
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const base64String = reader.result as string;
+        try {
+          const profileStr = await analyzeImage(base64String);
+          const updatedText = textInput 
+            ? `${textInput}\n\n[Image Analysis]: ${profileStr}` 
+            : profileStr;
+          
+          handleTextChange(updatedText);
+          setActiveTab("text");
+        } catch (apiErr) {
+          console.error(apiErr);
+          alert("Failed to analyze the image.");
+        } finally {
+          setIsAnalyzing(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      setIsAnalyzing(false);
     }
   };
 
@@ -115,11 +149,34 @@ const InputHub = () => {
           {activeTab === "photo" && (
             <motion.div key="photo" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <div className="glass rounded-3xl p-12 text-center">
-                <div className="h-32 w-32 mx-auto rounded-3xl border-2 border-dashed border-primary/30 flex items-center justify-center mb-4">
-                  <Camera className="h-10 w-10 text-muted-foreground" />
-                </div>
-                <p className="text-sm text-muted-foreground">Upload a photo of their space, style, or something they love</p>
-                <Button variant="outline" className="mt-4 rounded-2xl">Choose Photo</Button>
+                {isAnalyzing ? (
+                  <div className="flex flex-col items-center justify-center">
+                    <Loader2 className="h-12 w-12 text-primary animate-spin mb-4" />
+                    <p className="text-sm font-medium text-foreground">Mapping visual aesthetics...</p>
+                    <p className="text-xs text-muted-foreground mt-2">Our VLM is analyzing the space to draw psychological insights.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="h-32 w-32 mx-auto rounded-3xl border-2 border-dashed border-primary/30 flex items-center justify-center mb-4 cursor-pointer hover:bg-primary/5 transition-colors" onClick={() => fileInputRef.current?.click()}>
+                      <Camera className="h-10 w-10 text-muted-foreground" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">Upload a photo of their desk, room, mood board, or style</p>
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      className="hidden" 
+                      ref={fileInputRef} 
+                      onChange={handleFileChange} 
+                    />
+                    <Button 
+                      variant="outline" 
+                      className="mt-4 rounded-2xl"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Choose Photo
+                    </Button>
+                  </>
+                )}
               </div>
             </motion.div>
           )}
